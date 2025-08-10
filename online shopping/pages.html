@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <style>
+        /* Add background color to the body */
+        body {
+            background-color: #f8f9fa; /* Light gray background */
+        }
+
+        /* Custom heading style with highlighting color */
+        h1 {
+            color: #ffffff; /* White text color */
+            background-color: red; /* Green background color */
+            text-align: center;
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .container {
+            background-color: #ffffff; /* White background for the content */
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Custom button style */
+        button {
+            margin-top: 10px;
+        }
+
+        .table th, .table td {
+            text-align: center;
+        }
+    </style>
+</head>
+<body onload="bodyLoad()">
+    <div class="container my-4">
+        <h1>Online Shopping</h1> <!-- Heading with highlighting color -->
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label for="lstcategory" class="form-label">Select Category</label>
+                <select id="lstcategory" class="form-select" onchange="CategoryChange()"></select>
+            </div>
+            <div class="col-md-6 text-end">
+                <span>Cart Items: <span id="lblcount">0</span></span>
+                <button class="btn btn-primary" onclick="ShowCartItems()">View Cart</button>
+            </div>
+        </div>
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Image</th>
+                    <th>Title</th>
+                    <th>Price</th>
+                    <th>Rating</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="productTable">
+                <!-- Product rows will be inserted here -->
+            </tbody>
+        </table>
+    </div>
+    <script>
+        // Load categories from API
+        function loadCategories() {
+            fetch("https://fakestoreapi.com/products/categories")
+                .then(response => response.json())
+                .then(categories => {
+                    categories.unshift("ALL");
+                    categories.forEach(category => {
+                        const option = document.createElement("option");
+                        option.text = category.toUpperCase();
+                        option.value = category;
+                        document.querySelector("#lstcategory").appendChild(option);
+                    });
+                });
+        }
+
+        // Load products from API
+        function loadProducts(url) {
+            const tbody = document.querySelector("#productTable");
+            tbody.innerHTML = ""; // Clear table
+            fetch(url)
+                .then(response => response.json())
+                .then(products => {
+                    products.forEach(product => {
+                        const tr = document.createElement("tr");
+                        tr.innerHTML = `
+                            <td><img src="${product.image}" alt="Product Image" width="50" height="50"></td>
+                            <td>${product.title}</td>
+                            <td>$${product.price}</td>
+                            <td>
+                                ${product.rating.rate}
+                                <span class="text-muted">(${product.rating.count} reviews)</span>
+                            </td>
+                            <td>
+                                <button onclick="AddClick(${product.id})" class="btn btn-danger btn-sm">
+                                    Add to Cart
+                                </button>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                });
+        }
+
+        // Handle category change
+        function CategoryChange() {
+            const categoryName = document.querySelector("#lstcategory").value;
+            const url = categoryName === "ALL"
+                ? "https://fakestoreapi.com/products"
+                : `https://fakestoreapi.com/products/category/${categoryName}`;
+            loadProducts(url);
+        }
+
+        // Initial load of categories and products
+        function bodyLoad() {
+            loadCategories();
+            loadProducts("https://fakestoreapi.com/products");
+            GetItemsCount();
+        }
+
+        // Cart functionality
+        const cartItems = [];
+        function GetItemsCount() {
+            document.querySelector("#lblcount").textContent = cartItems.length;
+        }
+
+        function AddClick(id) {
+            fetch(`https://fakestoreapi.com/products/${id}`)
+                .then(response => response.json())
+                .then(product => {
+                    cartItems.push(product);
+                    alert(`${product.title} added to cart`);
+                    GetItemsCount();
+                });
+        }
+
+        function ShowCartItems() {
+            const cartWindow = window.open("", "Cart Items", "width=600,height=400");
+            cartWindow.document.write("<h1>Cart Items</h1>");
+            cartWindow.document.write("<table border='1' style='width:100%;'><tr><th>Title</th><th>Price</th><th>Image</th></tr>");
+            
+            let totalPrice = 0; // Initialize total price
+
+            cartItems.forEach(item => {
+                cartWindow.document.write(`
+                    <tr>
+                        <td>${item.title}</td>
+                        <td>$${item.price}</td>
+                        <td><img src="${item.image}" width="50" height="50"></td>
+                    </tr>
+                `);
+                totalPrice += item.price; // Add product price to total
+            });
+
+            cartWindow.document.write("</table>");
+            cartWindow.document.write(`<h2>Total Price: $${totalPrice.toFixed(2)}</h2>`);
+
+            // Add Clear Cart and Buy Now buttons
+            cartWindow.document.write(` 
+                <button onclick="window.opener.ClearCart(); window.close();" style="margin-right:10px;">
+                    Clear Cart
+                </button>
+                <button onclick="window.opener.BuyNow(); window.close();">
+                    Buy Now
+                </button>
+            `);
+        }
+
+        function ClearCart() {
+            cartItems.length = 0; // Clear all items from the cart
+            alert("Cart has been cleared.");
+            GetItemsCount();
+        }
+
+        function BuyNow() {
+            if (cartItems.length === 0) {
+                alert("Cart is empty. Add items to purchase.");
+                return;
+            }
+            alert("Thank you for your purchase!");
+            ClearCart(); // Clear cart after purchase
+        }
+    </script>
+</body>
+</html>
